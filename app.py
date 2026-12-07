@@ -334,6 +334,51 @@ st.markdown(
         text-align: center;
         border-radius: 2px;
     }
+    .etiqueta-qr-card {
+        border: 2px solid #111111;
+        border-radius: 10px;
+        padding: 14px 16px;
+        background-color: #ffffff;
+        color: #111111;
+        font-family: Arial, sans-serif;
+        margin: 10px 0 14px 0;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    .etiqueta-qr-top {
+        background-color: #111111;
+        color: #ffffff;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-weight: bold;
+        font-size: 14px;
+        text-align: center;
+        letter-spacing: 0.4px;
+        margin-bottom: 12px;
+    }
+    .etiqueta-qr-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .etiqueta-qr-info {
+        flex: 1 1 240px;
+        font-size: 15px;
+        line-height: 1.5;
+    }
+    .etiqueta-qr-code {
+        flex: 0 0 auto;
+        text-align: center;
+    }
+    .etiqueta-qr-rodape {
+        border-top: 1px dashed #666666;
+        margin-top: 12px;
+        padding-top: 8px;
+        font-size: 12px;
+        text-align: center;
+        color: #222222;
+    }
     </style>
 """,
     unsafe_allow_html=True,
@@ -505,6 +550,48 @@ def renderizar_etiqueta_html(eq_sel):
     )
 
 
+def exibir_etiqueta_qr_legivel(eq_obj):
+    if not isinstance(eq_obj, dict):
+        return
+    link_equip = BASE_URL + "/?tag=" + str(eq_obj.get("tag", ""))
+    api_qr_url = (
+        "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + link_equip
+    )
+    area_txt = str(eq_obj.get("area_m2") or "").strip()
+    ocup_txt = str(eq_obj.get("ocupantes_max") or "").strip()
+    extra_html = ""
+    if area_txt:
+        extra_html += "<br><b>Área:</b> " + escapar_xml(area_txt) + " m²"
+    if ocup_txt:
+        extra_html += "<br><b>Ocup. Máx.:</b> " + escapar_xml(ocup_txt)
+
+    html_card = (
+        '<div class="etiqueta-qr-card">'
+        '<div class="etiqueta-qr-top">🏷️ ETIQUETA DE IDENTIFICAÇÃO — PMOC SER CONSCIENTE</div>'
+        '<div class="etiqueta-qr-grid">'
+        '<div class="etiqueta-qr-info">'
+        "<b>TAG:</b> " + escapar_xml(eq_obj.get("tag", "")) + "<br>"
+        "<b>Ambiente:</b> " + escapar_xml(eq_obj.get("ambiente", "")) + "<br>"
+        "<b>Equipamento:</b> "
+        + escapar_xml(formatar_equipamento_com_serie(eq_obj))
+        + "<br>"
+        "<b>Capacidade:</b> " + escapar_xml(eq_obj.get("btus", "")) + " BTUs"
+        + extra_html
+        + "</div>"
+        '<div class="etiqueta-qr-code">'
+        '<img src="'
+        + escapar_xml(api_qr_url)
+        + '" width="110" height="110" style="border: 1px solid #cccccc; padding: 4px; background: #ffffff; border-radius: 6px;">'
+        "</div>"
+        "</div>"
+        '<div class="etiqueta-qr-rodape">'
+        "Eng. Alessandro Coelho (CREA-MG 238468-D) | <b>ART:</b> MG20265436050"
+        "</div>"
+        "</div>"
+    )
+    st.markdown(html_card, unsafe_allow_html=True)
+
+
 def adicionar_bloco_fotos_pdf(story, titulo_bloco, lista_bytes, estilo_check, style_imgs):
     if not lista_bytes:
         return
@@ -674,6 +761,9 @@ if opcao == "📋 Informações do Equipamento":
             st.error("❌ Equipamento não encontrado para a TAG informada.")
 
     if equip:
+        if tag_qr_lido:
+            exibir_etiqueta_qr_legivel(equip)
+
         hists = [h for h in st.session_state.historico if h.get("tag") == tag_codigo]
 
         data_ult_str = "-"
